@@ -39,6 +39,11 @@ class TextSplitter:
             if chunk:
                 chunks.append(chunk)
 
+            # This chunk already reaches the end of the text; another window
+            # would only repeat its tail
+            if end >= len(text):
+                break
+
             next_start = end - self.overlap
             start = next_start if next_start > start else end
             if start >= len(text):
