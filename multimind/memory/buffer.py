@@ -198,21 +198,18 @@ class BufferMemory(BaseMemory):
                 self.metadata = new_metadata
 
         else:  # sliding
-            # Remove messages from start until we have space
-            while self.messages and (
-                (self.max_tokens and self.total_tokens > self.max_tokens)
-                or (self.max_messages and len(self.messages) >= self.max_messages)
-            ):
-                self.total_tokens -= self.message_tokens[0]
-                self.messages.pop(0)
-                self.message_tokens.pop(0)
-                if self.enable_metadata:
-                    self.metadata.pop("0", None)
-                    # Shift metadata indices
-                    new_metadata = {}
-                    for i in range(len(self.messages)):
-                        new_metadata[str(i)] = self.metadata.get(str(i + 1), {})
-                    self.metadata = new_metadata
+            # Remove one message per call; add_message() keeps calling until the
+            # incoming message fits.
+            self.total_tokens -= self.message_tokens[0]
+            self.messages.pop(0)
+            self.message_tokens.pop(0)
+            if self.enable_metadata:
+                self.metadata.pop("0", None)
+                # Shift metadata indices
+                new_metadata = {}
+                for i in range(len(self.messages)):
+                    new_metadata[str(i)] = self.metadata.get(str(i + 1), {})
+                self.metadata = new_metadata
 
     def set_compression_strategy(self, strategy: str, llm: Optional[Any] = None):
         """Set the compression strategy (llm, truncate, concat) and optional LLM."""
